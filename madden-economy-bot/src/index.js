@@ -140,8 +140,9 @@ const GAME_PLAYS = 3;
 const GAME_WINDOW = 2 * 60 * 60 * 1000;
 const pendingChallenges = new Map();
 
+// GuildMembers is privileged — only Guilds for now so login can succeed
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
+  intents: [GatewayIntentBits.Guilds]
 });
 
 const commands = [
@@ -713,17 +714,23 @@ client.on('interactionCreate', async interaction => {
   }
 });
 
-// Keepalive logs so we can see if Render kills the process before Discord finishes
 setInterval(() => {
-  console.log('Still alive at', new Date().toISOString());
+  console.log('Still alive at', new Date().toISOString(), 'ready=', client.isReady());
 }, 10000);
 
-console.log('Waiting 5s before Discord login...');
+console.log('Waiting 3s before Discord login...');
 setTimeout(() => {
   console.log('Attempting Discord login...');
-  client.login(TOKEN).then(() => {
+  const loginTimeout = setTimeout(() => {
+    console.error('Discord login is still pending after 20s. Check token and network.');
+  }, 20000);
+
+  client.login(TOKEN.trim()).then(() => {
+    clearTimeout(loginTimeout);
     console.log('Discord login promise resolved');
   }).catch((err) => {
-    console.error('Discord login failed:', err);
+    clearTimeout(loginTimeout);
+    console.error('Discord login failed:', err && err.message ? err.message : err);
+    console.error(err);
   });
-}, 5000);
+}, 3000);
